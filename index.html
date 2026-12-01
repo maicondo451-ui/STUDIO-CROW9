@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Studio Crow</title>
+<style>
+:root{--fundo:#0b1220;--painel:#111c33;--painel2:#17243f;--borda:#26344f;--texto:#e5edf9;--suave:#8da2c0;--azul:#2563eb;--azul2:#38bdf8;--perigo:#dc2626;--raio:10px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);font:14px/1.3 system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h3,p{margin:0}
+.btn{background:var(--painel2);color:var(--texto);border:1px solid var(--borda);border-radius:8px;padding:7px 11px;font:inherit;white-space:nowrap}
+.btn:active{filter:brightness(1.3)}
+.btn.primario{background:var(--azul);border-color:var(--azul)}
+.btn.perigo{background:transparent;border-color:var(--perigo);color:#fca5a5}
+.btn.grande{padding:12px 34px;font-size:18px;border-radius:12px}
+.btn:disabled{opacity:.4}
+.sub{color:var(--suave)}
+.tela{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px}
+.carga .logo{font-size:60px}
+.carga h1{font-size:38px;letter-spacing:1px}
+.barra{width:min(320px,70vw);height:8px;background:var(--painel2);border-radius:8px;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--azul2))}
+.topo{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--painel);border-bottom:1px solid var(--borda);min-height:46px}
+.titulo{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo-mini{font-size:22px}
+.projetos{height:100%;display:flex;flex-direction:column}
+.grade{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:12px;align-content:start}
+.cartao{background:var(--painel);border:1px solid var(--borda);border-radius:var(--raio);padding:12px;display:flex;flex-direction:column;gap:6px}
+.cartao small{color:var(--suave)}
+.mini{height:70px;border-radius:8px;background:var(--painel2);display:flex;align-items:center;justify-content:center;font-size:34px}
+.vazio{color:var(--suave);padding:14px}
+.linha{display:flex;gap:6px;margin-top:6px}.linha .btn{flex:1}
+.fundo{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+.caixa{background:var(--painel);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;width:min(340px,90vw);display:flex;flex-direction:column;gap:10px}
+input,select{width:100%;background:var(--fundo);color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:6px 8px;font:inherit;user-select:text;-webkit-user-select:text}
+input[type=color]{padding:0;height:30px}
+.editor{height:100%;display:flex;flex-direction:column}
+.abas{display:flex;gap:4px}
+.aba{background:transparent;border:0;color:var(--suave);padding:8px 12px;font:inherit;border-bottom:2px solid transparent}
+.aba.ativa{color:var(--texto);border-bottom-color:var(--azul2)}
+.aviso{color:#86efac;font-size:12px;min-width:56px}
+.ferramentas{display:flex;gap:6px;padding:5px 8px;background:var(--painel);border-bottom:1px solid var(--borda);overflow-x:auto}
+.espaco{flex:1}
+.corpo{flex:1;min-height:0;display:grid;grid-template-columns:150px 1fr 200px}
+.painel{overflow:auto;background:var(--painel);padding:8px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--borda)}
+.props{border-right:0;border-left:1px solid var(--borda)}
+.painel h3{font-size:12px;text-transform:uppercase;color:var(--suave);letter-spacing:.5px}
+.item{display:flex;align-items:center;gap:7px;background:transparent;border:1px solid transparent;color:var(--texto);padding:6px;border-radius:6px;font:inherit;text-align:left}
+.item.ativo{background:var(--painel2);border-color:var(--azul2)}
+.item i{width:12px;height:12px;border-radius:3px;flex:none}
+label{display:flex;flex-direction:column;gap:3px}label span{font-size:11px;color:var(--suave)}
+.palco{position:relative;overflow:hidden;min-width:0}
+.palco canvas{position:absolute;inset:0;touch-action:none}
+.parar{position:absolute;top:8px;right:8px;display:none;background:var(--perigo);border-color:var(--perigo)}
+.jogando .topo,.jogando .ferramentas,.jogando .painel{display:none}
+.jogando .parar{display:block}
+.jogando .corpo{grid-template-columns:1fr}
+@media (orientation:portrait){
+  .corpo{grid-template-columns:1fr 1fr;grid-template-rows:1fr 36%}
+  .palco{grid-column:1/3;order:-1}
+  .jogando .corpo{grid-template-columns:1fr;grid-template-rows:1fr}
+  .jogando .palco{grid-column:1}
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== Studio Crow — configuração central =====
+// Todo texto, cor e medida usados pela interface vêm daqui.
+// Assim os componentes de UI não têm nenhum valor fixo: para mudar algo, mude só aqui.
+window.CFG = {
+  app: { nome: "Studio Crow", logo: "🐦", chave: "studiocrow.projetos.v1", tempoCarga: 2200, salvarMs: 400 },
+  cores: { fundo: "#0b1220", grade: "#1b2740", tela: "#101a30", borda: "#334155", selecao: "#38bdf8", texto: "#ffffff", jogador: "#f97316" },
+  jogo: {
+    tela: { w: 640, h: 360 },          // tamanho virtual da tela do jogo (paisagem)
+    gravidade: 1800, velocidade: 240, pulo: 620,
+    grade: 8,                          // encaixe (snap) ao mover/redimensionar
+    linhaGrade: 40, minTam: 8, alca: 18,
+    zoomPasso: 1.25, zoomMin: 0.25, zoomMax: 4,
+    queda: 600                         // distância abaixo do mapa para considerar "caiu"
+  },
+  textos: {
+    boasVindas: "Seja bem-vindo ao", carregando: "Carregando...", pronto: "Tudo pronto!", botaoCarregar: "Carregar",
+    meusProjetos: "Meus projetos", novoProjeto: "+ Novo projeto", nomePadrao: "Meu jogo",
+    semProjetos: "Você ainda não tem projetos. Crie o primeiro!",
+    perguntaNome: "Nome do projeto", criar: "Criar", cancelar: "Cancelar", abrir: "Abrir", excluir: "Excluir",
+    confirmarExcluir: "Excluir este projeto para sempre?",
+    resumo: (p) => `${p.cena.length} objetos · ${p.ui.length} elementos de interface`,
+    abas: { cena: "Cena", ui: "Interface" },
+    jogar: "▶ Jogar", parar: "■ Parar", voltar: "‹ Projetos",
+    explorador: "Explorador", propriedades: "Propriedades", nada: "Toque em um objeto para editar",
+    duplicar: "Duplicar", apagar: "Apagar", salvo: "✓ Salvo", copia: "(cópia)",
+    zoomMais: "＋", zoomMenos: "－",
+    campos: { nome: "Nome", x: "X", y: "Y", w: "Largura", h: "Altura", cor: "Cor", texto: "Texto", acao: "Ação" }
+  },
+  // Campos do painel de propriedades. "so" = só aparece para esses tipos de objeto.
+  campos: [
+    { k: "nome", t: "text" }, { k: "x", t: "number" }, { k: "y", t: "number" },
+    { k: "w", t: "number" }, { k: "h", t: "number" }, { k: "cor", t: "color" },
+    { k: "texto", t: "text", so: ["texto", "botao"] },
+    { k: "acao", t: "select", so: ["botao"] }
+  ],
+  acoes: [
+    { v: "nenhuma", n: "Nenhuma" }, { v: "esquerda", n: "Mover ◀" }, { v: "direita", n: "Mover ▶" },
+    { v: "pular", n: "Pular" }, { v: "reiniciar", n: "Reiniciar" }
+  ],
+  // Tipos de objeto disponíveis em cada aba
+  tipos: {
+    cena: {
+      bloco:   { nome: "Bloco",   icone: "▬", cor: "#475569", w: 120, h: 32 },
+      moeda:   { nome: "Moeda",   icone: "●", cor: "#facc15", w: 20,  h: 20 },
+      espinho: { nome: "Espinho", icone: "▲", cor: "#ef4444", w: 32,  h: 20 },
+      spawn:   { nome: "Início",  icone: "⚑", cor: "#22c55e", w: 24,  h: 40 }
+    },
+    ui: {
+      texto:  { nome: "Texto",  icone: "T", cor: "#ffffff", w: 200, h: 28, texto: "Moedas: {moedas}/{total}" },
+      painel: { nome: "Painel", icone: "▭", cor: "#1e293b", w: 160, h: 80 },
+      botao:  { nome: "Botão",  icone: "◉", cor: "#2563eb", w: 80,  h: 44, texto: "Botão", acao: "nenhuma" }
+    }
+  },
+  // Controles de toque criados automaticamente se o projeto não tiver botões com essas ações
+  controles: [
+    { acao: "esquerda", texto: "◀", x: 16,  y: 292, w: 64, h: 52, cor: "#ffffff40" },
+    { acao: "direita",  texto: "▶", x: 92,  y: 292, w: 64, h: 52, cor: "#ffffff40" },
+    { acao: "pular",    texto: "▲", x: 560, y: 292, w: 64, h: 52, cor: "#ffffff40" }
+  ],
+  teclas: {
+    ArrowLeft: "esquerda", KeyA: "esquerda", ArrowRight: "direita", KeyD: "direita",
+    ArrowUp: "pular", KeyW: "pular", Space: "pular", KeyR: "reiniciar"
+  },
+  // Projeto inicial entregue ao criar um novo
+  modelo: {
+    cena: [
+      { tipo: "spawn", x: 40, y: 232 },
+      { tipo: "bloco", nome: "Chão", x: 0, y: 280, w: 640, h: 40 },
+      { tipo: "bloco", nome: "Plataforma", x: 260, y: 210, w: 120 },
+      { tipo: "moeda", x: 310, y: 180 },
+      { tipo: "espinho", x: 440, y: 260 }
+    ],
+    ui: [{ tipo: "texto", x: 12, y: 8 }]
+  }
+};
+
+// Ajudante para criar elementos HTML: h("div", {class:"x", onclick:fn}, filhos...)
+window.h = (tag, at, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const k in (at || {})) {
+    const v = at[k];
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  filhos.flat(Infinity).forEach((f) => { if (f == null || f === false) return; e.append(f.nodeType ? f : String(f)); });
+  return e;
+};
+
+// ===== Armazenamento dos projetos (localStorage — funciona no APK também) =====
+window.Banco = {
+  id() { return "o" + Math.random().toString(36).slice(2, 9); },
+  listar() {
+    try { return JSON.parse(localStorage.getItem(CFG.app.chave)) || []; } catch (e) { return []; }
+  },
+  _gravar(l) { localStorage.setItem(CFG.app.chave, JSON.stringify(l)); },
+  // Cria um objeto a partir do tipo definido na CFG (valores padrão vêm de lá)
+  novoObjeto(modo, tipo, extra = {}) {
+    const { icone, ...padrao } = CFG.tipos[modo][tipo];
+    return { id: Banco.id(), tipo, x: 0, y: 0, ...padrao, ...extra };
+  },
+  criar(nome) {
+    const m = CFG.modelo;
+    const p = {
+      id: "p" + Date.now().toString(36), nome, criado: Date.now(), atualizado: Date.now(),
+      cena: m.cena.map((o) => Banco.novoObjeto("cena", o.tipo, o)),
+      ui: m.ui.map((o) => Banco.novoObjeto("ui", o.tipo, o))
+    };
+    Banco.salvar(p);
+    return p;
+  },
+  salvar(p) {
+    p.atualizado = Date.now();
+    const l = Banco.listar();
+    const i = l.findIndex((x) => x.id === p.id);
+    if (i >= 0) l[i] = p; else l.unshift(p);
+    Banco._gravar(l);
+  },
+  excluir(id) { Banco._gravar(Banco.listar().filter((p) => p.id !== id)); }
+};
+
+// ===== Studio Crow — editor (abas Cena / Interface + modo Jogar) =====
+(function () {
+  const C = CFG, T = C.textos, J = C.jogo;
+  const dentro = (o, p) => p.x >= o.x && p.x <= o.x + o.w && p.y >= o.y && p.y <= o.y + o.h;
+  const sobrepoe = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  // Troca {moedas} e {total} nos textos da interface pelos valores do jogo
+  const trocar = (txt, v) => String(txt || "").replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+  const retRedondo = (ctx, x, y, w, hh, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, hh, r); else ctx.rect(x, y, w, hh); };
+
+  // Desenha um objeto. Usado tanto no editor quanto no modo Jogar (mesma aparência nos dois).
+  function desenharObjeto(ctx, o, modo, valores) {
+    ctx.fillStyle = o.cor;
+    if (modo === "cena") {
+      if (o.tipo === "moeda") { ctx.beginPath(); ctx.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, 0, 0, 7); ctx.fill(); }
+      else if (o.tipo === "espinho") { ctx.beginPath(); ctx.moveTo(o.x, o.y + o.h); ctx.lineTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w, o.y + o.h); ctx.closePath(); ctx.fill(); }
+      else ctx.fillRect(o.x, o.y, o.w, o.h);
+      return;
+    }
+    ctx.textBaseline = "middle";
+    if (o.tipo === "texto") {
+      ctx.font = `${Math.round(o.h * 0.7)}px sans-serif`; ctx.textAlign = "left";
+      ctx.fillText(trocar(o.texto, valores), o.x, o.y + o.h / 2);
+      return;
+    }
+    retRedondo(ctx, o.x, o.y, o.w, o.h, 8); ctx.fill();
+    if (o.tipo === "botao") {
+      ctx.fillStyle = C.cores.texto; ctx.font = `bold ${Math.round(o.h * 0.42)}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(trocar(o.texto, valores), o.x + o.w / 2, o.y + o.h / 2);
+    }
+  }
+
+  window.Editor = {
+    abrir(raiz, proj, aoSair) {
+      const E = { modo: "cena", sel: null, jogando: false, parar: null, cam: { cena: { x: -40, y: -30, z: 1 }, ui: null } };
+      const lista = () => (E.modo === "cena" ? proj.cena : proj.ui);
+      const obj = () => lista().find((o) => o.id === E.sel);
+      const cam = () => E.cam[E.modo];
+      const snap = (v) => Math.round(v / J.grade) * J.grade;
+      let salvarT, pendente = false, campos = {};
+
+      // ---------- Estrutura da tela ----------
+      const cv = h("canvas"), ctx = cv.getContext("2d");
+      const aviso = h("span", { class: "aviso" });
+      const abas = Object.keys(T.abas).map((m) => h("button", { class: "aba", "data-modo": m, onclick: () => mudarModo(m) }, T.abas[m]));
+      const topo = h("header", { class: "topo" },
+        h("button", { class: "btn", onclick: sair }, T.voltar),
+        h("strong", { class: "titulo" }, proj.nome),
+        h("nav", { class: "abas" }, abas), aviso,
+        h("button", { class: "btn primario", onclick: () => jogar() }, T.jogar));
+      const ferramentas = h("div", { class: "ferramentas" });
+      const explorador = h("aside", { class: "painel explorador" });
+      const props = h("aside", { class: "painel props" });
+      const palco = h("main", { class: "palco" }, cv, h("button", { class: "btn parar", onclick: () => E.parar && E.parar() }, T.parar));
+      const ed = h("section", { class: "editor" }, topo, ferramentas, h("div", { class: "corpo" }, explorador, palco, props));
+      raiz.replaceChildren(ed);
+
+      // ---------- Salvamento automático ----------
+      function salvar() {
+        clearTimeout(salvarT);
+        salvarT = setTimeout(() => { Banco.salvar(proj); aviso.textContent = T.salvo; setTimeout(() => (aviso.textContent = ""), 1200); }, C.app.salvarMs);
+      }
+      function sair() {
+        if (E.parar) E.parar();
+        clearTimeout(salvarT); Banco.salvar(proj); ro.disconnect(); aoSair();
+      }
+
+      // ---------- Câmera / canvas ----------
+      function enquadrar() { // centraliza a "tela do celular" na aba Interface
+        const w = cv.clientWidth, a = cv.clientHeight; if (!w) return;
+        const z = Math.min(w / (J.tela.w + 60), a / (J.tela.h + 60));
+        E.cam.ui = { z, x: -(w / z - J.tela.w) / 2, y: -(a / z - J.tela.h) / 2 };
+      }
+      function dimensionar() {
+        const d = window.devicePixelRatio || 1, w = palco.clientWidth, a = palco.clientHeight;
+        cv.width = w * d; cv.height = a * d; cv.style.width = w + "px"; cv.style.height = a + "px";
+        if (!E.cam.ui) enquadrar();
+        pedir();
+      }
+      function zoom(f) {
+        const c = cam(); if (!c) return;
+        const W = cv.clientWidth, H = cv.clientHeight, cx = c.x + W / 2 / c.z, cy = c.y + H / 2 / c.z;
+        c.z = Math.min(J.zoomMax, Math.max(J.zoomMin, c.z * f)); c.x = cx - W / 2 / c.z; c.y = cy - H / 2 / c.z; pedir();
+      }
+      function pedir() { // agenda um redesenho (evita desenhar várias vezes por frame)
+        if (pendente || E.jogando) return; pendente = true;
+        requestAnimationFrame(() => { pendente = false; desenharEditor(); });
+      }
+      function desenharEditor() {
+        const c = cam(); if (!c) return;
+        const d = window.devicePixelRatio || 1, W = cv.width / d, H = cv.height / d;
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        ctx.fillStyle = C.cores.fundo; ctx.fillRect(0, 0, W, H);
+        ctx.save(); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
+        const g = J.linhaGrade; ctx.strokeStyle = C.cores.grade; ctx.lineWidth = 1 / c.z; ctx.beginPath();
+        for (let x = Math.floor(c.x / g) * g; x < c.x + W / c.z; x += g) { ctx.moveTo(x, c.y); ctx.lineTo(x, c.y + H / c.z); }
+        for (let y = Math.floor(c.y / g) * g; y < c.y + H / c.z; y += g) { ctx.moveTo(c.x, y); ctx.lineTo(c.x + W / c.z, y); }
+        ctx.stroke();
+        if (E.modo === "ui") {
+          ctx.fillStyle = C.cores.tela; ctx.fillRect(0, 0, J.tela.w, J.tela.h);
+          ctx.strokeStyle = C.cores.borda; ctx.lineWidth = 2 / c.z; ctx.strokeRect(0, 0, J.tela.w, J.tela.h);
+        }
+        const val = { moedas: 0, total: proj.cena.filter((o) => o.tipo === "moeda").length };
+        lista().forEach((o) => desenharObjeto(ctx, o, E.modo, val));
+        const s = obj();
+        if (s) { // contorno + alça de redimensionar no canto inferior direito
+          ctx.strokeStyle = C.cores.selecao; ctx.lineWidth = 2 / c.z; ctx.strokeRect(s.x, s.y, s.w, s.h);
+          const a = J.alca / c.z; ctx.fillStyle = C.cores.selecao; ctx.fillRect(s.x + s.w - a / 2, s.y + s.h - a / 2, a, a);
+        }
+        ctx.restore();
+      }
+
+      // ---------- Toque / mouse: selecionar, mover, redimensionar, arrastar a câmera ----------
+      const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      const mundo = (p) => { const c = cam(); return { x: p.x / c.z + c.x, y: p.y / c.z + c.y }; };
+      let arr = null;
+      cv.addEventListener("pointerdown", (e) => {
+        if (E.jogando || !cam()) return;
+        cv.setPointerCapture(e.pointerId);
+        const p = pos(e), m = mundo(p), s = obj(), c = cam();
+        if (s && Math.hypot((s.x + s.w - m.x) * c.z, (s.y + s.h - m.y) * c.z) < J.alca * 1.2) {
+          arr = { t: "redim", w: s.w, h: s.h, m };
+        } else {
+          const alvo = [...lista()].reverse().find((o) => dentro(o, m));
+          if (alvo) { E.sel = alvo.id; arr = { t: "mover", dx: m.x - alvo.x, dy: m.y - alvo.y }; }
+          else { E.sel = null; arr = { t: "pan", p, c: { ...c } }; }
+          selecionou();
+        }
+        pedir();
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!arr || E.jogando) return;
+        const p = pos(e), m = mundo(p), s = obj(), c = cam();
+        if (arr.t === "pan") { c.x = arr.c.x - (p.x - arr.p.x) / c.z; c.y = arr.c.y - (p.y - arr.p.y) / c.z; }
+        else if (!s) return;
+        else if (arr.t === "mover") { s.x = snap(m.x - arr.dx); s.y = snap(m.y - arr.dy); }
+        else { s.w = Math.max(J.minTam, snap(arr.w + m.x - arr.m.x)); s.h = Math.max(J.minTam, snap(arr.h + m.y - arr.m.y)); }
+        if (arr.t !== "pan") { sincronizarProps(); salvar(); }
+        pedir();
+      });
+      const soltar = () => { arr = null; };
+      cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+      cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? J.zoomPasso : 1 / J.zoomPasso); }, { passive: false });
+
+      // ---------- Painéis ----------
+      function montarFerramentas() {
+        ferramentas.replaceChildren(
+          ...Object.entries(C.tipos[E.modo]).map(([k, d]) => h("button", { class: "btn", onclick: () => adicionar(k) }, `${d.icone} ${d.nome}`)),
+          h("span", { class: "espaco" }),
+          h("button", { class: "btn", onclick: () => zoom(1 / J.zoomPasso) }, T.zoomMenos),
+          h("button", { class: "btn", onclick: () => zoom(J.zoomPasso) }, T.zoomMais));
+      }
+      function montarExplorador() {
+        explorador.replaceChildren(h("h3", {}, T.explorador),
+          lista().map((o) => h("button", { class: "item" + (o.id === E.sel ? " ativo" : ""), onclick: () => { E.sel = o.id; selecionou(); pedir(); } },
+            h("i", { style: `background:${o.cor}` }), o.nome)));
+      }
+      function montarProps() {
+        campos = {}; const o = obj();
+        props.replaceChildren(h("h3", {}, T.propriedades));
+        if (!o) { props.append(h("p", { class: "vazio" }, T.nada)); return; }
+        C.campos.filter((f) => !f.so || f.so.includes(o.tipo)).forEach((f) => {
+          const el = f.t === "select" ? h("select", {}, C.acoes.map((a) => h("option", { value: a.v }, a.n))) : h("input", { type: f.t });
+          el.value = o[f.k]; campos[f.k] = el;
+          el.addEventListener("input", () => {
+            let v = f.t === "number" ? (parseFloat(el.value) || 0) : el.value;
+            if (f.k === "w" || f.k === "h") v = Math.max(J.minTam, v);
+            o[f.k] = v; if (f.k === "nome") montarExplorador();
+            salvar(); pedir();
+          });
+          props.append(h("label", {}, h("span", {}, T.campos[f.k]), el));
+        });
+        props.append(h("div", { class: "linha" },
+          h("button", { class: "btn", onclick: duplicar }, T.duplicar),
+          h("button", { class: "btn perigo", onclick: apagar }, T.apagar)));
+      }
+      function sincronizarProps() { const o = obj(); if (o) for (const k in campos) campos[k].value = o[k]; }
+      function selecionou() { montarExplorador(); montarProps(); }
+
+      // ---------- Ações sobre objetos ----------
+      function adicionar(tipo) {
+        const c = cam(), W = cv.clientWidth, H = cv.clientHeight;
+        const d = C.tipos[E.modo][tipo], n = lista().filter((o) => o.tipo === tipo).length + 1;
+        const existente = tipo === "spawn" && lista().find((o) => o.tipo === "spawn"); // só existe 1 ponto de início
+        const o = existente || Banco.novoObjeto(E.modo, tipo, { nome: `${d.nome} ${n}` });
+        o.x = snap(c.x + W / 2 / c.z - o.w / 2); o.y = snap(c.y + H / 2 / c.z - o.h / 2);
+        if (!existente) lista().push(o);
+        E.sel = o.id; selecionou(); salvar(); pedir();
+      }
+      function duplicar() {
+        const o = obj(); if (!o || o.tipo === "spawn") return;
+        const n = { ...o, id: Banco.id(), nome: `${o.nome} ${T.copia}`, x: o.x + J.grade * 2, y: o.y + J.grade * 2 };
+        lista().push(n); E.sel = n.id; selecionou(); salvar(); pedir();
+      }
+      function apagar() {
+        const l = lista(), i = l.findIndex((o) => o.id === E.sel); if (i < 0) return;
+        l.splice(i, 1); E.sel = null; selecionou(); salvar(); pedir();
+      }
+      function mudarModo(m) {
+        E.modo = m; E.sel = null;
+        abas.forEach((b) => b.classList.toggle("ativa", b.dataset.modo === m));
+        if (m === "ui") enquadrar();
+        montarFerramentas(); selecionou(); pedir();
+      }
+
+      // ---------- Modo Jogar (plataforma 2D com a cena e a interface do projeto) ----------
+      function jogar() {
+        if (E.jogando) return;
+        E.jogando = true; ed.classList.add("jogando"); dimensionar();
+        const W = J.tela.w, H = J.tela.h;
+        const solidos = proj.cena.filter((o) => o.tipo === "bloco");
+        const perigos = proj.cena.filter((o) => o.tipo === "espinho");
+        const moedas = proj.cena.filter((o) => o.tipo === "moeda");
+        const pegas = new Set();
+        const sp = proj.cena.find((o) => o.tipo === "spawn") || { x: 0, y: 0, w: 24, h: 40 };
+        const jg = { x: sp.x, y: sp.y, w: sp.w, h: sp.h, vx: 0, vy: 0, chao: false };
+        const limiteQueda = Math.max(0, ...proj.cena.map((o) => o.y + o.h)) + J.queda;
+        // Interface do jogo = a que o usuário desenhou + controles padrão que faltarem
+        const ui = proj.ui.map((o) => ({ ...o }));
+        C.controles.forEach((c) => { if (!ui.some((o) => o.tipo === "botao" && o.acao === c.acao)) ui.push({ ...Banco.novoObjeto("ui", "botao"), ...c }); });
+
+        const toques = new Map(), teclas = new Set();
+        const ativa = (a) => teclas.has(a) || [...toques.values()].includes(a);
+        const renascer = () => { jg.x = sp.x; jg.y = sp.y; jg.vx = jg.vy = 0; };
+        const escala = () => { const cw = cv.clientWidth, ch = cv.clientHeight, s = Math.min(cw / W, ch / H); return { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 }; };
+        const kd = (e) => { const a = C.teclas[e.code]; if (!a) return; e.preventDefault(); if (a === "reiniciar") renascer(); else teclas.add(a); };
+        const ku = (e) => { const a = C.teclas[e.code]; if (a) teclas.delete(a); };
+        const pd = (e) => {
+          cv.setPointerCapture(e.pointerId);
+          const { s, ox, oy } = escala(), r = cv.getBoundingClientRect();
+          const p = { x: (e.clientX - r.left - ox) / s, y: (e.clientY - r.top - oy) / s };
+          const b = [...ui].reverse().find((o) => o.tipo === "botao" && o.acao !== "nenhuma" && dentro(o, p));
+          if (!b) return;
+          if (b.acao === "reiniciar") renascer(); else toques.set(e.pointerId, b.acao);
+        };
+        const pu = (e) => toques.delete(e.pointerId);
+        addEventListener("keydown", kd); addEventListener("keyup", ku);
+        cv.addEventListener("pointerdown", pd); cv.addEventListener("pointerup", pu); cv.addEventListener("pointercancel", pu);
+
+        let ultimo = performance.now(), raf;
+        function passo(t) {
+          const dt = Math.min(0.033, (t - ultimo) / 1000); ultimo = t;
+          jg.vx = ((ativa("direita") ? 1 : 0) - (ativa("esquerda") ? 1 : 0)) * J.velocidade;
+          if (ativa("pular") && jg.chao) jg.vy = -J.pulo;
+          jg.vy += J.gravidade * dt;
+          // Colisão resolvida eixo por eixo (X depois Y) para não "grudar" nas quinas
+          jg.x += jg.vx * dt;
+          solidos.forEach((b) => { if (sobrepoe(jg, b)) jg.x = jg.vx > 0 ? b.x - jg.w : b.x + b.w; });
+          jg.y += jg.vy * dt; jg.chao = false;
+          solidos.forEach((b) => { if (sobrepoe(jg, b)) { if (jg.vy > 0) { jg.y = b.y - jg.h; jg.chao = true; } else jg.y = b.y + b.h; jg.vy = 0; } });
+          moedas.forEach((m) => { if (!pegas.has(m.id) && sobrepoe(jg, m)) pegas.add(m.id); });
+          if (perigos.some((p) => sobrepoe(jg, p)) || jg.y > limiteQueda) renascer();
+          // desenho
+          const d = window.devicePixelRatio || 1, { s, ox, oy } = escala();
+          ctx.setTransform(d, 0, 0, d, 0, 0);
+          ctx.fillStyle = C.cores.fundo; ctx.fillRect(0, 0, cv.width / d, cv.height / d);
+          ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
+          ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+          ctx.fillStyle = C.cores.tela; ctx.fillRect(0, 0, W, H);
+          ctx.save(); ctx.translate(-(jg.x + jg.w / 2 - W / 2), -(jg.y + jg.h / 2 - H / 2)); // câmera segue o jogador
+          proj.cena.forEach((o) => { if (o.tipo !== "spawn" && !pegas.has(o.id)) desenharObjeto(ctx, o, "cena", {}); });
+          ctx.fillStyle = C.cores.jogador; ctx.fillRect(jg.x, jg.y, jg.w, jg.h);
+          ctx.restore();
+          ui.forEach((o) => desenharObjeto(ctx, o, "ui", { moedas: pegas.size, total: moedas.length }));
+          ctx.restore();
+          raf = requestAnimationFrame(passo);
+        }
+        raf = requestAnimationFrame(passo);
+
+        E.parar = () => {
+          cancelAnimationFrame(raf);
+          removeEventListener("keydown", kd); removeEventListener("keyup", ku);
+          cv.removeEventListener("pointerdown", pd); cv.removeEventListener("pointerup", pu); cv.removeEventListener("pointercancel", pu);
+          E.jogando = false; E.parar = null; ed.classList.remove("jogando"); dimensionar();
+        };
+      }
+
+      const ro = new ResizeObserver(dimensionar);
+      ro.observe(palco);
+      mudarModo("cena");
+    }
+  };
+})();
+
+// ===== Studio Crow — telas: carregamento → projetos → editor =====
+(function () {
+  const C = CFG, T = C.textos, raiz = document.getElementById("app");
+
+  // Caixa de diálogo simples (nome do projeto / confirmação)
+  function dialogo({ titulo, campo, valor, ok, aoOk }) {
+    const inp = campo ? h("input", { type: "text", value: valor || "", maxlength: 40 }) : null;
+    const fechar = () => fundo.remove();
+    const fundo = h("div", { class: "fundo" }, h("div", { class: "caixa" },
+      h("h3", {}, titulo), inp,
+      h("div", { class: "linha" },
+        h("button", { class: "btn", onclick: fechar }, T.cancelar),
+        h("button", { class: "btn primario", onclick: () => { fechar(); aoOk(inp ? (inp.value.trim() || valor) : null); } }, ok))));
+    document.body.append(fundo);
+    if (inp) inp.focus();
+  }
+
+  // 1) Tela de carregamento com boas-vindas e botão Carregar
+  function telaCarga() {
+    const barra = h("div", { class: "barra" }, h("i"));
+    const status = h("p", { class: "sub" }, T.carregando);
+    const btn = h("button", { class: "btn primario grande", disabled: "" }, T.botaoCarregar);
+    btn.onclick = telaProjetos;
+    raiz.replaceChildren(h("section", { class: "tela carga" },
+      h("div", { class: "logo" }, C.app.logo), h("p", { class: "sub" }, T.boasVindas),
+      h("h1", {}, C.app.nome), barra, status, btn));
+    const ini = performance.now();
+    (function passo(t) {
+      const p = Math.min(1, (t - ini) / C.app.tempoCarga);
+      barra.firstChild.style.width = p * 100 + "%";
+      if (p < 1) requestAnimationFrame(passo); else { status.textContent = T.pronto; btn.disabled = false; }
+    })(ini);
+  }
+
+  // 2) Lista de projetos + criar novo
+  function telaProjetos() {
+    const projetos = Banco.listar();
+    const cartoes = projetos.length
+      ? projetos.map((p) => h("article", { class: "cartao" },
+          h("div", { class: "mini" }, C.app.logo), h("h3", {}, p.nome),
+          h("small", {}, new Date(p.atualizado).toLocaleString("pt-BR")), h("small", {}, T.resumo(p)),
+          h("div", { class: "linha" },
+            h("button", { class: "btn primario", onclick: () => abrir(p) }, T.abrir),
+            h("button", { class: "btn perigo", onclick: () => dialogo({ titulo: T.confirmarExcluir, ok: T.excluir, aoOk: () => { Banco.excluir(p.id); telaProjetos(); } }) }, T.excluir))))
+      : [h("p", { class: "vazio" }, T.semProjetos)];
+    raiz.replaceChildren(h("section", { class: "projetos" },
+      h("header", { class: "topo" }, h("span", { class: "logo-mini" }, C.app.logo), h("strong", { class: "titulo" }, `${C.app.nome} — ${T.meusProjetos}`),
+        h("button", { class: "btn primario", onclick: () => dialogo({ titulo: T.perguntaNome, campo: true, valor: T.nomePadrao, ok: T.criar, aoOk: (n) => abrir(Banco.criar(n)) }) }, T.novoProjeto)),
+      h("div", { class: "grade" }, cartoes)));
+  }
+
+  // 3) Editor (Studio) do projeto escolhido
+  function abrir(p) { Editor.abrir(raiz, p, telaProjetos); }
+
+  telaCarga();
+})();
+
+
+</script>
+</body>
+</html>
