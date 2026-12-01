@@ -1,0 +1,16 @@
+{
+  "name": "studio-crow",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "mkdir -p www && cp index.html icon.png www/",
+    "capacitor:sync:after": "rm -rf android/app/src/main/res/mipmap-anydpi-v26; for d in android/app/src/main/res/mipmap-*dpi; do cp icon.png $d/ic_launcher.png; cp icon.png $d/ic_launcher_round.png; done; true"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

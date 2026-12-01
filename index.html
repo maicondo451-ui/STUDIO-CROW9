@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Studio Crow</title>
+<style>
+:root{--fundo:#0a0a0a;--painel:#141414;--painel2:#1f1212;--borda:#4a1818;--texto:#f3f3f3;--suave:#a38b8b;--azul:#dc2626;--azul2:#ff4d4d;--perigo:#dc2626;--raio:10px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);font:14px/1.3 system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h3,p{margin:0}
+.btn{background:var(--painel2);color:var(--texto);border:1px solid var(--borda);border-radius:8px;padding:7px 11px;font:inherit;white-space:nowrap}
+.btn:active{filter:brightness(1.3)}
+.btn.primario{background:var(--azul);border-color:var(--azul)}
+.btn.perigo{background:transparent;border-color:var(--perigo);color:#fca5a5}
+.btn.grande{padding:12px 34px;font-size:18px;border-radius:12px}
+.btn:disabled{opacity:.4}
+.sub{color:var(--suave)}
+.tela{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px}
+.carga .logo{font-size:60px}
+.carga h1{font-size:38px;letter-spacing:1px}
+.barra{width:min(320px,70vw);height:8px;background:var(--painel2);border-radius:8px;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--azul2))}
+.topo{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--painel);border-bottom:1px solid var(--borda);min-height:46px}
+.titulo{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo-mini{font-size:22px}
+.projetos{height:100%;display:flex;flex-direction:column}
+.grade{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:12px;align-content:start}
+.cartao{background:var(--painel);border:1px solid var(--borda);border-radius:var(--raio);padding:12px;display:flex;flex-direction:column;gap:6px}
+.cartao small{color:var(--suave)}
+.mini{height:70px;border-radius:8px;background:var(--painel2);display:flex;align-items:center;justify-content:center;font-size:34px}
+.vazio{color:var(--suave);padding:14px}
+.linha{display:flex;gap:6px;margin-top:6px}.linha .btn{flex:1}
+.fundo{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+.caixa{background:var(--painel);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;width:min(340px,90vw);display:flex;flex-direction:column;gap:10px}
+input,select{width:100%;background:var(--fundo);color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:6px 8px;font:inherit;user-select:text;-webkit-user-select:text}
+input[type=color]{padding:0;height:30px}
+.editor{height:100%;display:flex;flex-direction:column}
+.abas{display:flex;gap:4px}
+.aba{background:transparent;border:0;color:var(--suave);padding:8px 12px;font:inherit;border-bottom:2px solid transparent}
+.aba.ativa{color:var(--texto);border-bottom-color:var(--azul2)}
+.aviso{color:#86efac;font-size:12px;min-width:56px}
+.ferramentas{display:flex;gap:6px;padding:5px 8px;background:var(--painel);border-bottom:1px solid var(--borda);overflow-x:auto}
+.espaco{flex:1}
+.corpo{flex:1;min-height:0;display:grid;grid-template-columns:150px 1fr 200px}
+.painel{overflow:auto;background:var(--painel);padding:8px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--borda)}
+.props{border-right:0;border-left:1px solid var(--borda)}
+.painel h3{font-size:12px;text-transform:uppercase;color:var(--suave);letter-spacing:.5px}
+.item{display:flex;align-items:center;gap:7px;background:transparent;border:1px solid transparent;color:var(--texto);padding:6px;border-radius:6px;font:inherit;text-align:left}
+.item.ativo{background:var(--painel2);border-color:var(--azul2)}
+.item i{width:12px;height:12px;border-radius:3px;flex:none}
+label{display:flex;flex-direction:column;gap:3px}label span{font-size:11px;color:var(--suave)}
+.palco{position:relative;overflow:hidden;min-width:0}
+.palco canvas{position:absolute;inset:0;touch-action:none}
+.parar{position:absolute;top:8px;right:8px;display:none;background:var(--perigo);border-color:var(--perigo)}
+.jogando .topo,.jogando .ferramentas,.jogando .painel{display:none}
+.jogando .parar{display:block}
+.jogando .corpo{grid-template-columns:1fr}
+@media (orientation:portrait){
+  .corpo{grid-template-columns:1fr 1fr;grid-template-rows:1fr 36%}
+  .palco{grid-column:1/3;order:-1}
+  .jogando .corpo{grid-template-columns:1fr;grid-template-rows:1fr}
+  .jogando .palco{grid-column:1}
+}
+
+.logo-img{width:min(70vw,260px);max-height:46vh;object-fit:contain;border-radius:18px;box-shadow:0 0 40px #dc262655}
+img.logo-mini{height:30px;border-radius:6px}
+.mini{flex-direction:column;gap:4px}.mini img{height:56px;border-radius:8px}.mini em{font-size:11px;color:var(--azul2);font-style:normal}
+.paleta{display:flex;flex-wrap:wrap;gap:5px}.cor{width:24px;height:24px;border-radius:6px;border:1px solid var(--borda);padding:0}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== Studio Crow — configuração central =====
+// Todo texto, cor e medida usados pela interface vêm daqui.
+// Assim os componentes de UI não têm nenhum valor fixo: para mudar algo, mude só aqui.
+window.CFG = {
+  app: { nome: "Studio Crow", logo: "🐦", chave: "studiocrow.projetos.v1", tempoCarga: 2200, salvarMs: 400 },
+  cores: { fundo: "#0a0a0a", grade: "#2a1111", tela: "#141414", borda: "#5b1a1a", selecao: "#ff4d4d", texto: "#ffffff", jogador: "#fafafa" },
+  jogo: {
+    tela: { w: 640, h: 360 },          // tamanho virtual da tela do jogo (paisagem)
+    gravidade: 1800, velocidade: 240, pulo: 620,
+    grade: 8,                          // encaixe (snap) ao mover/redimensionar
+    linhaGrade: 40, minTam: 8, alca: 18,
+    zoomPasso: 1.25, zoomMin: 0.25, zoomMax: 4,
+    queda: 600                         // distância abaixo do mapa para considerar "caiu"
+  },
+  textos: {
+    boasVindas: "Seja bem-vindo ao", carregando: "Carregando...", pronto: "Tudo pronto!", botaoCarregar: "Carregar",
+    meusProjetos: "Meus projetos", novoProjeto: "+ Novo projeto", nomePadrao: "Meu jogo",
+    semProjetos: "Você ainda não tem projetos. Crie o primeiro!",
+    perguntaNome: "Nome do projeto", criar: "Criar", cancelar: "Cancelar", abrir: "Abrir", excluir: "Excluir",
+    confirmarExcluir: "Excluir este projeto para sempre?",
+    resumo: (p) => `${p.cena.length} objetos · ${p.ui.length} elementos de interface`,
+    abas: { cena: "Cena", ui: "Interface" },
+    jogar: "▶ Jogar", parar: "■ Parar", voltar: "‹ Projetos",
+    explorador: "Explorador", propriedades: "Propriedades", nada: "Toque em um objeto para editar",
+    duplicar: "Duplicar", apagar: "Apagar", salvo: "✓ Salvo", copia: "(cópia)",
+    zoomMais: "＋", zoomMenos: "－",
+    campos: { nome: "Nome", x: "X", y: "Y", w: "Largura", h: "Altura", cor: "Cor", texto: "Texto", acao: "Ação" }
+  },
+  // Campos do painel de propriedades. "so" = só aparece para esses tipos de objeto.
+  campos: [
+    { k: "nome", t: "text" }, { k: "x", t: "number" }, { k: "y", t: "number" },
+    { k: "w", t: "number" }, { k: "h", t: "number" }, { k: "cor", t: "color" },
+    { k: "texto", t: "text", so: ["texto", "botao"] },
+    { k: "acao", t: "select", so: ["botao"] }
+  ],
+  acoes: [
+    { v: "nenhuma", n: "Nenhuma" }, { v: "esquerda", n: "Mover ◀" }, { v: "direita", n: "Mover ▶" },
+    { v: "pular", n: "Pular" }, { v: "reiniciar", n: "Reiniciar" }
+  ],
+  // Tipos de objeto disponíveis em cada aba
+  tipos: {
+    cena: {
+      bloco:   { nome: "Bloco",   icone: "▬", cor: "#475569", w: 120, h: 32 },
+      moeda:   { nome: "Moeda",   icone: "●", cor: "#facc15", w: 20,  h: 20 },
+      espinho: { nome: "Espinho", icone: "▲", cor: "#ef4444", w: 32,  h: 20 },
+      spawn:   { nome: "Início",  icone: "⚑", cor: "#22c55e", w: 24,  h: 40 }
+    },
+    ui: {
+      texto:  { nome: "Texto",  icone: "T", cor: "#ffffff", w: 200, h: 28, texto: "Moedas: {moedas}/{total}" },
+      painel: { nome: "Painel", icone: "▭", cor: "#1e293b", w: 160, h: 80 },
+      botao:  { nome: "Botão",  icone: "◉", cor: "#2563eb", w: 80,  h: 44, texto: "Botão", acao: "nenhuma" }
+    }
+  },
+  // Controles de toque criados automaticamente se o projeto não tiver botões com essas ações
+  controles: [
+    { acao: "esquerda", texto: "◀", x: 16,  y: 292, w: 64, h: 52, cor: "#ffffff40" },
+    { acao: "direita",  texto: "▶", x: 92,  y: 292, w: 64, h: 52, cor: "#ffffff40" },
+    { acao: "pular",    texto: "▲", x: 560, y: 292, w: 64, h: 52, cor: "#ffffff40" }
+  ],
+  teclas: {
+    ArrowLeft: "esquerda", KeyA: "esquerda", ArrowRight: "direita", KeyD: "direita",
+    ArrowUp: "pular", KeyW: "pular", Space: "pular", KeyR: "reiniciar"
+  },
+  // Projeto inicial entregue ao criar um novo
+  modelo: {
+    cena: [
+      { tipo: "spawn", x: 40, y: 232 },
+      { tipo: "bloco", nome: "Chão", x: 0, y: 280, w: 640, h: 40 },
+      { tipo: "bloco", nome: "Plataforma", x: 260, y: 210, w: 120 },
+      { tipo: "moeda", x: 310, y: 180 },
+      { tipo: "espinho", x: 440, y: 260 }
+    ],
+    ui: [{ tipo: "texto", x: 12, y: 8 }]
+  }
+};
+
+// Ajudante para criar elementos HTML: h("div", {class:"x", onclick:fn}, filhos...)
+window.h = (tag, at, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const k in (at || {})) {
+    const v = at[k];
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  filhos.flat(Infinity).forEach((f) => { if (f == null || f === false) return; e.append(f.nodeType ? f : String(f)); });
+  return e;
+};
+
+// ===== Config do modo 3D e dos tipos de projeto =====
+// Tudo que a interface 3D usa (textos, medidas, cores) fica aqui, como no resto do estúdio.
+CFG.app.logoImg = "icon.png";
+Object.assign(CFG.textos, {
+  tipo2d: "Jogo 2D", tipo3d: "Jogo 3D",
+  tipos: [{ v: "2d", n: "Jogo 2D" }, { v: "3d", n: "Jogo 3D" }],
+  resumo: (p) => p.tipo === "3d" ? `${p.objs.length} objetos 3D · ${Object.keys(p.modelos).length} modelos` : `${p.cena.length} objetos · ${p.ui.length} elementos de interface`
+});
+CFG.t3 = {
+  luz: [0.35, 0.8, 0.48], snap: 0.5, minTam: 0.1, historico: 50, maxTris: 20000, tamModelo: 4, gradeLado: 20, gradePasso: 2,
+  t: { desfazer: "↶", refazer: "↷", importar: "⬆ Importar OBJ", erroGrande: "Modelo grande demais (máx. 20 mil triângulos).", erroLer: "Não consegui ler esse arquivo OBJ.", copia: "(cópia)" },
+  campos: [{ k: "nome", t: "text" }, { k: "x", t: "number" }, { k: "y", t: "number" }, { k: "z", t: "number" }, { k: "w", t: "number" }, { k: "h", t: "number" }, { k: "d", t: "number" }, { k: "ry", t: "number" }, { k: "cor", t: "color" }],
+  rotulos: { nome: "Nome", x: "X", y: "Y", z: "Z", w: "Largura", h: "Altura", d: "Profundidade", ry: "Giro (°)", cor: "Cor" },
+  paleta: ["#dc2626", "#f97316", "#facc15", "#22c55e", "#38bdf8", "#8b5cf6", "#f3f3f3", "#6b7280", "#1f1f1f"],
+  tipos: { bloco: { nome: "Bloco", icone: "▬", cor: "#dc2626", w: 2, h: 2, d: 2 }, rampa: { nome: "Rampa", icone: "◢", cor: "#6b7280", w: 2, h: 1, d: 3 } },
+  modelo: [
+    { tipo: "bloco", nome: "Chão", x: 0, y: -0.5, z: 0, w: 30, h: 1, d: 30, ry: 0, cor: "#2b2b2b" },
+    { tipo: "bloco", nome: "Bloco 1", x: 4, y: 0.75, z: 0, w: 3, h: 1.5, d: 3, ry: 0, cor: "#dc2626" },
+    { tipo: "rampa", nome: "Rampa 1", x: -4, y: 0.5, z: 2, w: 3, h: 1, d: 4, ry: 0, cor: "#6b7280" }
+  ],
+  jogo: { inicio: [0, 2, 8], vel: 6, pulo: 9, grav: 26, degrau: 0.6, queda: -30, meia: 0.3, alto: 0.8, camDist: 9, joyRaio: 50, botao: { r: 36, m: 70 } }
+};
+
+// ===== Armazenamento dos projetos (localStorage — funciona no APK também) =====
+window.Banco = {
+  id() { return "o" + Math.random().toString(36).slice(2, 9); },
+  listar() {
+    try { return JSON.parse(localStorage.getItem(CFG.app.chave)) || []; } catch (e) { return []; }
+  },
+  _gravar(l) { localStorage.setItem(CFG.app.chave, JSON.stringify(l)); },
+  // Cria um objeto a partir do tipo definido na CFG (valores padrão vêm de lá)
+  novoObjeto(modo, tipo, extra = {}) {
+    const { icone, ...padrao } = CFG.tipos[modo][tipo];
+    return { id: Banco.id(), tipo, x: 0, y: 0, ...padrao, ...extra };
+  },
+  criar(nome, tipo) {
+    const base = { id: "p" + Date.now().toString(36), nome, tipo: tipo || "2d", criado: Date.now(), atualizado: Date.now() };
+    if (base.tipo === "3d") { const q = { ...base, modelos: {}, objs: CFG.t3.modelo.map((o) => ({ id: Banco.id(), ...o })) }; Banco.salvar(q); return q; }
+    const m = CFG.modelo;
+    const p = {
+      id: "p" + Date.now().toString(36), nome, criado: Date.now(), atualizado: Date.now(),
+      cena: m.cena.map((o) => Banco.novoObjeto("cena", o.tipo, o)),
+      ui: m.ui.map((o) => Banco.novoObjeto("ui", o.tipo, o))
+    };
+    Banco.salvar(p);
+    return p;
+  },
+  salvar(p) {
+    p.atualizado = Date.now();
+    const l = Banco.listar();
+    const i = l.findIndex((x) => x.id === p.id);
+    if (i >= 0) l[i] = p; else l.unshift(p);
+    Banco._gravar(l);
+  },
+  excluir(id) { Banco._gravar(Banco.listar().filter((p) => p.id !== id)); }
+};
+
+// ===== Studio Crow — editor (abas Cena / Interface + modo Jogar) =====
+(function () {
+  const C = CFG, T = C.textos, J = C.jogo;
+  const dentro = (o, p) => p.x >= o.x && p.x <= o.x + o.w && p.y >= o.y && p.y <= o.y + o.h;
+  const sobrepoe = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  // Troca {moedas} e {total} nos textos da interface pelos valores do jogo
+  const trocar = (txt, v) => String(txt || "").replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+  const retRedondo = (ctx, x, y, w, hh, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, hh, r); else ctx.rect(x, y, w, hh); };
+
+  // Desenha um objeto. Usado tanto no editor quanto no modo Jogar (mesma aparência nos dois).
+  function desenharObjeto(ctx, o, modo, valores) {
+    ctx.fillStyle = o.cor;
+    if (modo === "cena") {
+      if (o.tipo === "moeda") { ctx.beginPath(); ctx.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, 0, 0, 7); ctx.fill(); }
+      else if (o.tipo === "espinho") { ctx.beginPath(); ctx.moveTo(o.x, o.y + o.h); ctx.lineTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w, o.y + o.h); ctx.closePath(); ctx.fill(); }
+      else ctx.fillRect(o.x, o.y, o.w, o.h);
+      return;
+    }
+    ctx.textBaseline = "middle";
+    if (o.tipo === "texto") {
+      ctx.font = `${Math.round(o.h * 0.7)}px sans-serif`; ctx.textAlign = "left";
+      ctx.fillText(trocar(o.texto, valores), o.x, o.y + o.h / 2);
+      return;
+    }
+    retRedondo(ctx, o.x, o.y, o.w, o.h, 8); ctx.fill();
+    if (o.tipo === "botao") {
+      ctx.fillStyle = C.cores.texto; ctx.font = `bold ${Math.round(o.h * 0.42)}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(trocar(o.texto, valores), o.x + o.w / 2, o.y + o.h / 2);
+    }
+  }
+
+  window.Editor = {
+    abrir(raiz, proj, aoSair) {
+      const E = { modo: "cena", sel: null, jogando: false, parar: null, cam: { cena: { x: -40, y: -30, z: 1 }, ui: null } };
+      const lista = () => (E.modo === "cena" ? proj.cena : proj.ui);
+      const obj = () => lista().find((o) => o.id === E.sel);
+      const cam = () => E.cam[E.modo];
+      const snap = (v) => Math.round(v / J.grade) * J.grade;
+      let salvarT, pendente = false, campos = {};
+
+      // ---------- Estrutura da tela ----------
+      const cv = h("canvas"), ctx = cv.getContext("2d");
+      const aviso = h("span", { class: "aviso" });
+      const abas = Object.keys(T.abas).map((m) => h("button", { class: "aba", "data-modo": m, onclick: () => mudarModo(m) }, T.abas[m]));
+      const topo = h("header", { class: "topo" },
+        h("button", { class: "btn", onclick: sair }, T.voltar),
+        h("strong", { class: "titulo" }, proj.nome),
+        h("nav", { class: "abas" }, abas), aviso,
+        h("button", { class: "btn primario", onclick: () => jogar() }, T.jogar));
+      const ferramentas = h("div", { class: "ferramentas" });
+      const explorador = h("aside", { class: "painel explorador" });
+      const props = h("aside", { class: "painel props" });
+      const palco = h("main", { class: "palco" }, cv, h("button", { class: "btn parar", onclick: () => E.parar && E.parar() }, T.parar));
+      const ed = h("section", { class: "editor" }, topo, ferramentas, h("div", { class: "corpo" }, explorador, palco, props));
+      raiz.replaceChildren(ed);
+
+      // ---------- Salvamento automático ----------
+      function salvar() {
+        clearTimeout(salvarT);
+        salvarT = setTimeout(() => { Banco.salvar(proj); aviso.textContent = T.salvo; setTimeout(() => (aviso.textContent = ""), 1200); }, C.app.salvarMs);
+      }
+      function sair() {
+        if (E.parar) E.parar();
+        clearTimeout(salvarT); Banco.salvar(proj); ro.disconnect(); aoSair();
+      }
+
+      // ---------- Câmera / canvas ----------
+      function enquadrar() { // centraliza a "tela do celular" na aba Interface
+        const w = cv.clientWidth, a = cv.clientHeight; if (!w) return;
+        const z = Math.min(w / (J.tela.w + 60), a / (J.tela.h + 60));
+        E.cam.ui = { z, x: -(w / z - J.tela.w) / 2, y: -(a / z - J.tela.h) / 2 };
+      }
+      function dimensionar() {
+        const d = window.devicePixelRatio || 1, w = palco.clientWidth, a = palco.clientHeight;
+        cv.width = w * d; cv.height = a * d; cv.style.width = w + "px"; cv.style.height = a + "px";
+        if (!E.cam.ui) enquadrar();
+        pedir();
+      }
+      function zoom(f) {
+        const c = cam(); if (!c) return;
+        const W = cv.clientWidth, H = cv.clientHeight, cx = c.x + W / 2 / c.z, cy = c.y + H / 2 / c.z;
+        c.z = Math.min(J.zoomMax, Math.max(J.zoomMin, c.z * f)); c.x = cx - W / 2 / c.z; c.y = cy - H / 2 / c.z; pedir();
+      }
+      function pedir() { // agenda um redesenho (evita desenhar várias vezes por frame)
+        if (pendente || E.jogando) return; pendente = true;
+        requestAnimationFrame(() => { pendente = false; desenharEditor(); });
+      }
+      function desenharEditor() {
+        const c = cam(); if (!c) return;
+        const d = window.devicePixelRatio || 1, W = cv.width / d, H = cv.height / d;
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        ctx.fillStyle = C.cores.fundo; ctx.fillRect(0, 0, W, H);
+        ctx.save(); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
+        const g = J.linhaGrade; ctx.strokeStyle = C.cores.grade; ctx.lineWidth = 1 / c.z; ctx.beginPath();
+        for (let x = Math.floor(c.x / g) * g; x < c.x + W / c.z; x += g) { ctx.moveTo(x, c.y); ctx.lineTo(x, c.y + H / c.z); }
+        for (let y = Math.floor(c.y / g) * g; y < c.y + H / c.z; y += g) { ctx.moveTo(c.x, y); ctx.lineTo(c.x + W / c.z, y); }
+        ctx.stroke();
+        if (E.modo === "ui") {
+          ctx.fillStyle = C.cores.tela; ctx.fillRect(0, 0, J.tela.w, J.tela.h);
+          ctx.strokeStyle = C.cores.borda; ctx.lineWidth = 2 / c.z; ctx.strokeRect(0, 0, J.tela.w, J.tela.h);
+        }
+        const val = { moedas: 0, total: proj.cena.filter((o) => o.tipo === "moeda").length };
+        lista().forEach((o) => desenharObjeto(ctx, o, E.modo, val));
+        const s = obj();
+        if (s) { // contorno + alça de redimensionar no canto inferior direito
+          ctx.strokeStyle = C.cores.selecao; ctx.lineWidth = 2 / c.z; ctx.strokeRect(s.x, s.y, s.w, s.h);
+          const a = J.alca / c.z; ctx.fillStyle = C.cores.selecao; ctx.fillRect(s.x + s.w - a / 2, s.y + s.h - a / 2, a, a);
+        }
+        ctx.restore();
+      }
+
+      // ---------- Toque / mouse: selecionar, mover, redimensionar, arrastar a câmera ----------
+      const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      const mundo = (p) => { const c = cam(); return { x: p.x / c.z + c.x, y: p.y / c.z + c.y }; };
+      let arr = null;
+      cv.addEventListener("pointerdown", (e) => {
+        if (E.jogando || !cam()) return;
+        cv.setPointerCapture(e.pointerId);
+        const p = pos(e), m = mundo(p), s = obj(), c = cam();
+        if (s && Math.hypot((s.x + s.w - m.x) * c.z, (s.y + s.h - m.y) * c.z) < J.alca * 1.2) {
+          arr = { t: "redim", w: s.w, h: s.h, m };
+        } else {
+          const alvo = [...lista()].reverse().find((o) => dentro(o, m));
+          if (alvo) { E.sel = alvo.id; arr = { t: "mover", dx: m.x - alvo.x, dy: m.y - alvo.y }; }
+          else { E.sel = null; arr = { t: "pan", p, c: { ...c } }; }
+          selecionou();
+        }
+        pedir();
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!arr || E.jogando) return;
+        const p = pos(e), m = mundo(p), s = obj(), c = cam();
+        if (arr.t === "pan") { c.x = arr.c.x - (p.x - arr.p.x) / c.z; c.y = arr.c.y - (p.y - arr.p.y) / c.z; }
+        else if (!s) return;
+        else if (arr.t === "mover") { s.x = snap(m.x - arr.dx); s.y = snap(m.y - arr.dy); }
+        else { s.w = Math.max(J.minTam, snap(arr.w + m.x - arr.m.x)); s.h = Math.max(J.minTam, snap(arr.h + m.y - arr.m.y)); }
+        if (arr.t !== "pan") { sincronizarProps(); salvar(); }
+        pedir();
+      });
+      const soltar = () => { arr = null; };
+      cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+      cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? J.zoomPasso : 1 / J.zoomPasso); }, { passive: false });
+
+      // ---------- Painéis ----------
+      function montarFerramentas() {
+        ferramentas.replaceChildren(
+          ...Object.entries(C.tipos[E.modo]).map(([k, d]) => h("button", { class: "btn", onclick: () => adicionar(k) }, `${d.icone} ${d.nome}`)),
+          h("span", { class: "espaco" }),
+          h("button", { class: "btn", onclick: () => zoom(1 / J.zoomPasso) }, T.zoomMenos),
+          h("button", { class: "btn", onclick: () => zoom(J.zoomPasso) }, T.zoomMais));
+      }
+      function montarExplorador() {
+        explorador.replaceChildren(h("h3", {}, T.explorador),
+          lista().map((o) => h("button", { class: "item" + (o.id === E.sel ? " ativo" : ""), onclick: () => { E.sel = o.id; selecionou(); pedir(); } },
+            h("i", { style: `background:${o.cor}` }), o.nome)));
+      }
+      function montarProps() {
+        campos = {}; const o = obj();
+        props.replaceChildren(h("h3", {}, T.propriedades));
+        if (!o) { props.append(h("p", { class: "vazio" }, T.nada)); return; }
+        C.campos.filter((f) => !f.so || f.so.includes(o.tipo)).forEach((f) => {
+          const el = f.t === "select" ? h("select", {}, C.acoes.map((a) => h("option", { value: a.v }, a.n))) : h("input", { type: f.t });
+          el.value = o[f.k]; campos[f.k] = el;
+          el.addEventListener("input", () => {
+            let v = f.t === "number" ? (parseFloat(el.value) || 0) : el.value;
+            if (f.k === "w" || f.k === "h") v = Math.max(J.minTam, v);
+            o[f.k] = v; if (f.k === "nome") montarExplorador();
+            salvar(); pedir();
+          });
+          props.append(h("label", {}, h("span", {}, T.campos[f.k]), el));
+        });
+        props.append(h("div", { class: "linha" },
+          h("button", { class: "btn", onclick: duplicar }, T.duplicar),
+          h("button", { class: "btn perigo", onclick: apagar }, T.apagar)));
+      }
+      function sincronizarProps() { const o = obj(); if (o) for (const k in campos) campos[k].value = o[k]; }
+      function selecionou() { montarExplorador(); montarProps(); }
+
+      // ---------- Ações sobre objetos ----------
+      function adicionar(tipo) {
+        const c = cam(), W = cv.clientWidth, H = cv.clientHeight;
+        const d = C.tipos[E.modo][tipo], n = lista().filter((o) => o.tipo === tipo).length + 1;
+        const existente = tipo === "spawn" && lista().find((o) => o.tipo === "spawn"); // só existe 1 ponto de início
+        const o = existente || Banco.novoObjeto(E.modo, tipo, { nome: `${d.nome} ${n}` });
+        o.x = snap(c.x + W / 2 / c.z - o.w / 2); o.y = snap(c.y + H / 2 / c.z - o.h / 2);
+        if (!existente) lista().push(o);
+        E.sel = o.id; selecionou(); salvar(); pedir();
+      }
+      function duplicar() {
+        const o = obj(); if (!o || o.tipo === "spawn") return;
+        const n = { ...o, id: Banco.id(), nome: `${o.nome} ${T.copia}`, x: o.x + J.grade * 2, y: o.y + J.grade * 2 };
+        lista().push(n); E.sel = n.id; selecionou(); salvar(); pedir();
+      }
+      function apagar() {
+        const l = lista(), i = l.findIndex((o) => o.id === E.sel); if (i < 0) return;
+        l.splice(i, 1); E.sel = null; selecionou(); salvar(); pedir();
+      }
+      function mudarModo(m) {
+        E.modo = m; E.sel = null;
+        abas.forEach((b) => b.classList.toggle("ativa", b.dataset.modo === m));
+        if (m === "ui") enquadrar();
+        montarFerramentas(); selecionou(); pedir();
+      }
+
+      // ---------- Modo Jogar (plataforma 2D com a cena e a interface do projeto) ----------
+      function jogar() {
+        if (E.jogando) return;
+        E.jogando = true; ed.classList.add("jogando"); dimensionar();
+        const W = J.tela.w, H = J.tela.h;
+        const solidos = proj.cena.filter((o) => o.tipo === "bloco");
+        const perigos = proj.cena.filter((o) => o.tipo === "espinho");
+        const moedas = proj.cena.filter((o) => o.tipo === "moeda");
+        const pegas = new Set();
+        const sp = proj.cena.find((o) => o.tipo === "spawn") || { x: 0, y: 0, w: 24, h: 40 };
+        const jg = { x: sp.x, y: sp.y, w: sp.w, h: sp.h, vx: 0, vy: 0, chao: false };
+        const limiteQueda = Math.max(0, ...proj.cena.map((o) => o.y + o.h)) + J.queda;
+        // Interface do jogo = a que o usuário desenhou + controles padrão que faltarem
+        const ui = proj.ui.map((o) => ({ ...o }));
+        C.controles.forEach((c) => { if (!ui.some((o) => o.tipo === "botao" && o.acao === c.acao)) ui.push({ ...Banco.novoObjeto("ui", "botao"), ...c }); });
+
+        const toques = new Map(), teclas = new Set();
+        const ativa = (a) => teclas.has(a) || [...toques.values()].includes(a);
+        const renascer = () => { jg.x = sp.x; jg.y = sp.y; jg.vx = jg.vy = 0; };
+        const escala = () => { const cw = cv.clientWidth, ch = cv.clientHeight, s = Math.min(cw / W, ch / H); return { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 }; };
+        const kd = (e) => { const a = C.teclas[e.code]; if (!a) return; e.preventDefault(); if (a === "reiniciar") renascer(); else teclas.add(a); };
+        const ku = (e) => { const a = C.teclas[e.code]; if (a) teclas.delete(a); };
+        const pd = (e) => {
+          cv.setPointerCapture(e.pointerId);
+          const { s, ox, oy } = escala(), r = cv.getBoundingClientRect();
+          const p = { x: (e.clientX - r.left - ox) / s, y: (e.clientY - r.top - oy) / s };
+          const b = [...ui].reverse().find((o) => o.tipo === "botao" && o.acao !== "nenhuma" && dentro(o, p));
+          if (!b) return;
+          if (b.acao === "reiniciar") renascer(); else toques.set(e.pointerId, b.acao);
+        };
+        const pu = (e) => toques.delete(e.pointerId);
+        addEventListener("keydown", kd); addEventListener("keyup", ku);
+        cv.addEventListener("pointerdown", pd); cv.addEventListener("pointerup", pu); cv.addEventListener("pointercancel", pu);
+
+        let ultimo = performance.now(), raf;
+        function passo(t) {
+          const dt = Math.min(0.033, (t - ultimo) / 1000); ultimo = t;
+          jg.vx = ((ativa("direita") ? 1 : 0) - (ativa("esquerda") ? 1 : 0)) * J.velocidade;
+          if (ativa("pular") && jg.chao) jg.vy = -J.pulo;
+          jg.vy += J.gravidade * dt;
+          // Colisão resolvida eixo por eixo (X depois Y) para não "grudar" nas quinas
+          jg.x += jg.vx * dt;
+          solidos.forEach((b) => { if (sobrepoe(jg, b)) jg.x = jg.vx > 0 ? b.x - jg.w : b.x + b.w; });
+          jg.y += jg.vy * dt; jg.chao = false;
+          solidos.forEach((b) => { if (sobrepoe(jg, b)) { if (jg.vy > 0) { jg.y = b.y - jg.h; jg.chao = true; } else jg.y = b.y + b.h; jg.vy = 0; } });
+          moedas.forEach((m) => { if (!pegas.has(m.id) && sobrepoe(jg, m)) pegas.add(m.id); });
+          if (perigos.some((p) => sobrepoe(jg, p)) || jg.y > limiteQueda) renascer();
+          // desenho
+          const d = window.devicePixelRatio || 1, { s, ox, oy } = escala();
+          ctx.setTransform(d, 0, 0, d, 0, 0);
+          ctx.fillStyle = C.cores.fundo; ctx.fillRect(0, 0, cv.width / d, cv.height / d);
+          ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
+          ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+          ctx.fillStyle = C.cores.tela; ctx.fillRect(0, 0, W, H);
+          ctx.save(); ctx.translate(-(jg.x + jg.w / 2 - W / 2), -(jg.y + jg.h / 2 - H / 2)); // câmera segue o jogador
+          proj.cena.forEach((o) => { if (o.tipo !== "spawn" && !pegas.has(o.id)) desenharObjeto(ctx, o, "cena", {}); });
+          ctx.fillStyle = C.cores.jogador; ctx.fillRect(jg.x, jg.y, jg.w, jg.h);
+          ctx.restore();
+          ui.forEach((o) => desenharObjeto(ctx, o, "ui", { moedas: pegas.size, total: moedas.length }));
+          ctx.restore();
+          raf = requestAnimationFrame(passo);
+        }
+        raf = requestAnimationFrame(passo);
+
+        E.parar = () => {
+          cancelAnimationFrame(raf);
+          removeEventListener("keydown", kd); removeEventListener("keyup", ku);
+          cv.removeEventListener("pointerdown", pd); cv.removeEventListener("pointerup", pu); cv.removeEventListener("pointercancel", pu);
+          E.jogando = false; E.parar = null; ed.classList.remove("jogando"); dimensionar();
+        };
+      }
+
+      const ro = new ResizeObserver(dimensionar);
+      ro.observe(palco);
+      mudarModo("cena");
+    }
+  };
+})();
+
+// ===== Studio Crow — editor 3D =====
+// Renderizador próprio em canvas (sem bibliotecas): funciona offline e dentro do APK.
+(function () {
+  const C = CFG, T = C.textos, K = C.t3, TT = K.t;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const LUZ = norm(K.luz), cache = {};
+  const rgb = (c) => cache[c] || (cache[c] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+  // Malhas unitárias centradas na origem; cada objeto escala (w,h,d), gira (ry) e se posiciona (x,y,z)
+  const MALHAS = {
+    bloco: { v: [...Array(8)].map((_, i) => [i & 1 ? .5 : -.5, i & 2 ? .5 : -.5, i & 4 ? .5 : -.5]),
+      f: [[0,1,3],[0,3,2],[4,5,7],[4,7,6],[0,1,5],[0,5,4],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,3,7],[1,7,5]] },
+    rampa: { v: [[-.5,-.5,-.5],[.5,-.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[-.5,.5,.5],[.5,.5,.5]],
+      f: [[0,1,3],[0,3,2],[2,3,5],[2,5,4],[0,1,5],[0,5,4],[0,2,4],[1,3,5]] } // sobe em direção a +Z
+  };
+  const ARESTAS = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  const dentroT = (p, q) => { const s = (a, b) => (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]); const d1 = s(q[0], q[1]), d2 = s(q[1], q[2]), d3 = s(q[2], q[0]); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
+
+  // Lê um .OBJ e normaliza cada eixo para o cubo unitário (o tamanho real vai em w,h,d do objeto)
+  function lerObj(txt) {
+    const v = [], f = [];
+    txt.split("\n").forEach((l) => {
+      const p = l.trim().split(/\s+/);
+      if (p[0] === "v") v.push([+p[1], +p[2], +p[3]]);
+      else if (p[0] === "f") { const ix = p.slice(1).map((s) => { const i = parseInt(s, 10); return i < 0 ? v.length + i : i - 1; }); for (let i = 1; i < ix.length - 1; i++) f.push([ix[0], ix[i], ix[i + 1]]); }
+    });
+    const ok = f.filter((t) => t.every((i) => v[i]));
+    if (!v.length || !ok.length) return null;
+    if (ok.length > K.maxTris) return "grande";
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    v.forEach((p) => p.forEach((x, a) => { if (x < mn[a]) mn[a] = x; if (x > mx[a]) mx[a] = x; }));
+    const dims = mx.map((x, a) => x - mn[a]);
+    const vn = v.map((p) => p.map((x, a) => Math.round(((x - (mn[a] + mx[a]) / 2) / (dims[a] || 1)) * 1e4) / 1e4));
+    return { malha: { v: vn, f: ok }, dims };
+  }
+
+  window.Editor3D = {
+    abrir(raiz, proj, aoSair) {
+      const E = { sel: null, jogando: false, parar: null, cam: { yaw: .8, pit: .6, dist: 18, alvo: [0, 0, 0] } };
+      const obj = () => proj.objs.find((o) => o.id === E.sel);
+      const malha = (o) => (o.tipo === "modelo" ? proj.modelos[o.modelo] : MALHAS[o.tipo]);
+      const snap = (v) => Math.round(v / K.snap) * K.snap;
+      let pilha = [JSON.stringify(proj.objs)], idx = 0, salvarT, pend = false, campos = {}, quadros = [], arr = null;
+
+      // ---------- Estrutura da tela ----------
+      const cv = h("canvas"), ctx = cv.getContext("2d"), aviso = h("span", { class: "aviso" });
+      const arquivo = h("input", { type: "file", accept: ".obj", style: "display:none" });
+      const topo = h("header", { class: "topo" },
+        h("button", { class: "btn", onclick: sair }, T.voltar), h("strong", { class: "titulo" }, proj.nome), aviso,
+        h("button", { class: "btn", onclick: () => historico(-1) }, TT.desfazer), h("button", { class: "btn", onclick: () => historico(1) }, TT.refazer),
+        h("button", { class: "btn primario", onclick: () => jogar() }, T.jogar));
+      const ferr = h("div", { class: "ferramentas" },
+        Object.entries(K.tipos).map(([k, d]) => h("button", { class: "btn", onclick: () => adicionar(k) }, `${d.icone} ${d.nome}`)),
+        h("button", { class: "btn", onclick: () => arquivo.click() }, TT.importar), arquivo, h("span", { class: "espaco" }),
+        h("button", { class: "btn", onclick: () => zoom(1.2) }, T.zoomMenos), h("button", { class: "btn", onclick: () => zoom(1 / 1.2) }, T.zoomMais));
+      const explorador = h("aside", { class: "painel explorador" }), props = h("aside", { class: "painel props" });
+      const palco = h("main", { class: "palco" }, cv, h("button", { class: "btn parar", onclick: () => E.parar && E.parar() }, T.parar));
+      const ed = h("section", { class: "editor" }, topo, ferr, h("div", { class: "corpo" }, explorador, palco, props));
+      raiz.replaceChildren(ed);
+
+      // ---------- Salvar e histórico (desfazer/refazer) ----------
+      function salvar() { clearTimeout(salvarT); salvarT = setTimeout(() => { Banco.salvar(proj); aviso.textContent = T.salvo; setTimeout(() => (aviso.textContent = ""), 1200); }, C.app.salvarMs); }
+      function commit() { // registra um ponto no histórico só se algo mudou
+        const s = JSON.stringify(proj.objs); if (s === pilha[idx]) return;
+        pilha = pilha.slice(0, idx + 1); pilha.push(s); if (pilha.length > K.historico) pilha.shift(); idx = pilha.length - 1; salvar();
+      }
+      function historico(d) { const i = idx + d; if (i < 0 || i >= pilha.length) return; idx = i; proj.objs = JSON.parse(pilha[i]); E.sel = null; selecionou(); salvar(); pedir(); }
+      function sair() { if (E.parar) E.parar(); clearTimeout(salvarT); Banco.salvar(proj); ro.disconnect(); aoSair(); }
+      const avisar = (t) => { aviso.textContent = t; setTimeout(() => (aviso.textContent = ""), 3500); };
+
+      // ---------- Câmera e renderização ----------
+      function base() {
+        const c = E.cam, cp = Math.cos(c.pit);
+        const eye = [c.alvo[0] + c.dist * cp * Math.sin(c.yaw), c.alvo[1] + c.dist * Math.sin(c.pit), c.alvo[2] + c.dist * cp * Math.cos(c.yaw)];
+        const f = norm(sub(c.alvo, eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f);
+        return { eye, f, r, u };
+      }
+      function proj3(p, B, W, H) { const d = sub(p, B.eye), z = dot(d, B.f); if (z < .1) return null; const fo = H * .9; return [W / 2 + (dot(d, B.r) / z) * fo, H / 2 - (dot(d, B.u) / z) * fo, z]; }
+      function mundo(o, m) { // vértices da malha já escalados, girados e posicionados
+        const a = ((o.ry || 0) * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
+        return m.v.map((v) => { const x = v[0] * o.w, z = v[2] * o.d; return [o.x + x * ca + z * sa, o.y + v[1] * o.h, o.z - x * sa + z * ca]; });
+      }
+      function desenharCena(extra) {
+        const d = window.devicePixelRatio || 1, W = cv.width / d, H = cv.height / d, B = base();
+        ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = C.cores.fundo; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = C.cores.grade; ctx.lineWidth = 1; ctx.beginPath(); // grade do chão
+        for (let i = -K.gradeLado; i <= K.gradeLado; i += K.gradePasso) for (const [a, b] of [[[i, 0, -K.gradeLado], [i, 0, K.gradeLado]], [[-K.gradeLado, 0, i], [K.gradeLado, 0, i]]]) {
+          const p = proj3(a, B, W, H), q = proj3(b, B, W, H); if (p && q) { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+        }
+        ctx.stroke();
+        const lista = [];
+        proj.objs.concat(extra || []).forEach((o) => {
+          const m = malha(o); if (!m) return;
+          const pts = mundo(o, m), ps = pts.map((p) => proj3(p, B, W, H));
+          m.f.forEach((t) => {
+            const q = t.map((i) => ps[i]); if (q.some((v) => !v)) return;
+            const n = norm(cross(sub(pts[t[1]], pts[t[0]]), sub(pts[t[2]], pts[t[0]])));
+            lista.push({ id: o.id, q, z: (q[0][2] + q[1][2] + q[2][2]) / 3, luz: .4 + .6 * Math.abs(dot(n, LUZ)), cor: o.cor });
+          });
+        });
+        lista.sort((a, b) => b.z - a.z); quadros = lista; // do mais longe ao mais perto (algoritmo do pintor)
+        lista.forEach((t) => {
+          const [r, g, b] = rgb(t.cor); ctx.fillStyle = ctx.strokeStyle = `rgb(${(r * t.luz) | 0},${(g * t.luz) | 0},${(b * t.luz) | 0})`;
+          ctx.beginPath(); ctx.moveTo(t.q[0][0], t.q[0][1]); ctx.lineTo(t.q[1][0], t.q[1][1]); ctx.lineTo(t.q[2][0], t.q[2][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+        });
+        const s = !E.jogando && obj();
+        if (s) { // caixa de seleção
+          const pts = mundo(s, MALHAS.bloco).map((p) => proj3(p, B, W, H)); ctx.strokeStyle = C.cores.selecao; ctx.lineWidth = 2; ctx.beginPath();
+          ARESTAS.forEach(([a, b]) => { if (pts[a] && pts[b]) { ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); } }); ctx.stroke();
+        }
+      }
+      function dimensionar() { const d = window.devicePixelRatio || 1, w = palco.clientWidth, a = palco.clientHeight; cv.width = w * d; cv.height = a * d; cv.style.width = w + "px"; cv.style.height = a + "px"; pedir(); }
+      function pedir() { if (pend || E.jogando) return; pend = true; requestAnimationFrame(() => { pend = false; desenharCena(); }); }
+      const zoom = (f) => { E.cam.dist = Math.min(80, Math.max(3, E.cam.dist * f)); pedir(); };
+
+      // ---------- Toque: selecionar, arrastar no chão, girar a câmera ----------
+      const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      const pickar = (p) => { for (let i = quadros.length - 1; i >= 0; i--) if (quadros[i].id !== "jog" && dentroT(p, quadros[i].q)) return quadros[i].id; return null; };
+      function noPlano(p, y0) { // onde o dedo "toca" o plano horizontal na altura y0
+        const W = cv.clientWidth, H = cv.clientHeight, B = base(), fo = H * .9, k1 = (p.x - W / 2) / fo, k2 = -(p.y - H / 2) / fo;
+        const d = [B.f[0] + k1 * B.r[0] + k2 * B.u[0], B.f[1] + k1 * B.r[1] + k2 * B.u[1], B.f[2] + k1 * B.r[2] + k2 * B.u[2]];
+        if (Math.abs(d[1]) < 1e-4) return null; const t = (y0 - B.eye[1]) / d[1]; return t < 0 ? null : [B.eye[0] + t * d[0], B.eye[2] + t * d[2]];
+      }
+      cv.addEventListener("pointerdown", (e) => {
+        if (E.jogando) return; cv.setPointerCapture(e.pointerId);
+        const p = pos(e); E.sel = pickar([p.x, p.y]); const o = obj();
+        if (o) { const q = noPlano(p, o.y); arr = q ? { t: "mover", dx: q[0] - o.x, dz: q[1] - o.z } : null; }
+        else arr = { t: "orbita", p, yaw: E.cam.yaw, pit: E.cam.pit };
+        selecionou(); pedir();
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!arr || E.jogando) return; const p = pos(e), o = obj();
+        if (arr.t === "orbita") { E.cam.yaw = arr.yaw - (p.x - arr.p.x) * .01; E.cam.pit = Math.min(1.45, Math.max(.05, arr.pit + (p.y - arr.p.y) * .01)); }
+        else if (o) { const q = noPlano(p, o.y); if (!q) return; o.x = snap(q[0] - arr.dx); o.z = snap(q[1] - arr.dz); sincronizar(); salvar(); }
+        pedir();
+      });
+      const soltar = () => { if (arr && arr.t === "mover") commit(); arr = null; };
+      cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+      cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1 / 1.2 : 1.2); }, { passive: false });
+
+      // ---------- Painéis ----------
+      function montarExplorador() {
+        explorador.replaceChildren(h("h3", {}, T.explorador), proj.objs.map((o) => h("button", { class: "item" + (o.id === E.sel ? " ativo" : ""), onclick: () => { E.sel = o.id; selecionou(); pedir(); } }, h("i", { style: `background:${o.cor}` }), o.nome)));
+      }
+      function montarProps() {
+        campos = {}; const o = obj(); props.replaceChildren(h("h3", {}, T.propriedades));
+        if (!o) { props.append(h("p", { class: "vazio" }, T.nada)); return; }
+        K.campos.forEach((f) => {
+          const el = h("input", { type: f.t, step: K.snap }); el.value = o[f.k]; campos[f.k] = el;
+          el.addEventListener("input", () => {
+            let v = f.t === "number" ? parseFloat(el.value) || 0 : el.value;
+            if (["w", "h", "d"].includes(f.k)) v = Math.max(K.minTam, v);
+            o[f.k] = v; if (f.k === "nome") montarExplorador(); salvar(); pedir();
+          });
+          el.addEventListener("change", commit);
+          props.append(h("label", {}, h("span", {}, K.rotulos[f.k]), el));
+        });
+        props.append(h("div", { class: "paleta" }, K.paleta.map((c) => h("button", { class: "cor", style: `background:${c}`, onclick: () => { o.cor = c; campos.cor.value = c; commit(); pedir(); } }))));
+        props.append(h("div", { class: "linha" }, h("button", { class: "btn", onclick: duplicar }, T.duplicar), h("button", { class: "btn perigo", onclick: apagar }, T.apagar)));
+      }
+      function sincronizar() { const o = obj(); if (o) for (const k in campos) campos[k].value = o[k]; }
+      function selecionou() { montarExplorador(); montarProps(); }
+
+      // ---------- Ações ----------
+      function adicionar(tipo, extra) {
+        const d = K.tipos[tipo] || {}, n = proj.objs.filter((o) => o.tipo === tipo).length + 1;
+        const o = { id: Banco.id(), tipo, nome: `${d.nome || tipo} ${n}`, ry: 0, cor: d.cor || "#dc2626", w: d.w, h: d.h, d: d.d, ...extra };
+        o.x = snap(E.cam.alvo[0]); o.z = snap(E.cam.alvo[2]); o.y = o.h / 2;
+        proj.objs.push(o); E.sel = o.id; selecionou(); commit(); pedir();
+      }
+      function duplicar() { const o = obj(); if (!o) return; const n = { ...o, id: Banco.id(), nome: `${o.nome} ${TT.copia}`, x: o.x + 1, z: o.z + 1 }; proj.objs.push(n); E.sel = n.id; selecionou(); commit(); pedir(); }
+      function apagar() { const i = proj.objs.findIndex((o) => o.id === E.sel); if (i < 0) return; proj.objs.splice(i, 1); E.sel = null; selecionou(); commit(); pedir(); }
+      arquivo.addEventListener("change", () => { // importar modelo .OBJ
+        const a = arquivo.files[0]; arquivo.value = ""; if (!a) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const res = lerObj(String(r.result));
+          if (res === "grande") return avisar(TT.erroGrande);
+          if (!res) return avisar(TT.erroLer);
+          const id = Banco.id(), esc = K.tamModelo / Math.max(...res.dims, 1e-6), q = (x) => Math.round(x * esc * 100) / 100 || 1;
+          proj.modelos[id] = res.malha;
+          adicionar("modelo", { modelo: id, nome: a.name.replace(/\.obj$/i, ""), w: q(res.dims[0]), h: q(res.dims[1]), d: q(res.dims[2]), cor: C.cores.jogador });
+        };
+        r.readAsText(a);
+      });
+
+      // ---------- Modo Jogar 3D (joystick à esquerda, pular à direita, arraste para girar a câmera) ----------
+      function jogar() {
+        if (E.jogando) return; E.jogando = true; ed.classList.add("jogando"); dimensionar();
+        const G = K.jogo, cam = E.cam, salva = JSON.parse(JSON.stringify(cam)), m = G.meia, alt = G.alto;
+        const jg = { p: [...G.inicio], vy: 0, chao: false }, teclas = new Set();
+        let joy = null, olho = null, pulo = null; cam.dist = G.camDist; cam.pit = .45;
+        const cai = (o) => Math.abs(jg.p[0] - o.x) < o.w / 2 + m && Math.abs(jg.p[2] - o.z) < o.d / 2 + m; // sobrepõe em X/Z
+        const sup = (o) => o.y - o.h / 2 + o.h * Math.min(1, Math.max(0, (jg.p[2] - (o.z - o.d / 2)) / o.d)); // altura da rampa
+        const bate = (o) => { // colisão sólida (rampa só é parede se o degrau for alto demais)
+          if (!cai(o)) return false; const pe = jg.p[1] - alt, topo = jg.p[1] + alt;
+          return o.tipo === "rampa" ? pe < sup(o) - G.degrau && topo > o.y - o.h / 2 : pe < o.y + o.h / 2 - .02 && topo > o.y - o.h / 2;
+        };
+        const mover = (eixo, d) => { jg.p[eixo] += d; if (proj.objs.some(bate)) jg.p[eixo] -= d; };
+        const kd = (e) => { teclas.add(e.code); if (e.code === "Space") e.preventDefault(); }, ku = (e) => teclas.delete(e.code);
+        const pd = (e) => {
+          cv.setPointerCapture(e.pointerId); const p = pos(e), W = cv.clientWidth, H = cv.clientHeight;
+          if (Math.hypot(p.x - (W - G.botao.m), p.y - (H - G.botao.m)) < G.botao.r * 1.5) pulo = e.pointerId;
+          else if (p.x < W * .4 && !joy) joy = { id: e.pointerId, o: p, d: [0, 0] };
+          else if (!olho) olho = { id: e.pointerId, x: p.x, y: p.y };
+        };
+        const pm = (e) => {
+          const p = pos(e);
+          if (joy && joy.id === e.pointerId) { const dx = (p.x - joy.o.x) / G.joyRaio, dy = (p.y - joy.o.y) / G.joyRaio, l = Math.max(1, Math.hypot(dx, dy)); joy.d = [dx / l, dy / l]; }
+          if (olho && olho.id === e.pointerId) { cam.yaw -= (p.x - olho.x) * .01; cam.pit = Math.min(1.3, Math.max(.1, cam.pit + (p.y - olho.y) * .005)); olho.x = p.x; olho.y = p.y; }
+        };
+        const pu = (e) => { if (joy && joy.id === e.pointerId) joy = null; if (olho && olho.id === e.pointerId) olho = null; if (pulo === e.pointerId) pulo = null; };
+        addEventListener("keydown", kd); addEventListener("keyup", ku);
+        ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach((n, i) => cv.addEventListener(n, [pd, pm, pu, pu][i]));
+
+        let ultimo = performance.now(), raf;
+        function passo(t) {
+          const dt = Math.min(.033, (t - ultimo) / 1000); ultimo = t; const W = cv.clientWidth, H = cv.clientHeight;
+          let ix = (teclas.has("KeyD") || teclas.has("ArrowRight") ? 1 : 0) - (teclas.has("KeyA") || teclas.has("ArrowLeft") ? 1 : 0);
+          let iz = (teclas.has("KeyS") || teclas.has("ArrowDown") ? 1 : 0) - (teclas.has("KeyW") || teclas.has("ArrowUp") ? 1 : 0);
+          if (joy) { ix += joy.d[0]; iz += joy.d[1]; }
+          const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
+          const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw); // frente/direita da câmera
+          if ((pulo !== null || teclas.has("Space")) && jg.chao) jg.vy = G.pulo;
+          jg.vy -= G.grav * dt;
+          mover(0, (fx * -iz + rx * ix) * G.vel * dt); mover(2, (fz * -iz + rz * ix) * G.vel * dt);
+          jg.p[1] += jg.vy * dt; jg.chao = false;
+          proj.objs.forEach((o) => {
+            if (!cai(o)) return; const pe = jg.p[1] - alt;
+            if (o.tipo === "rampa") { const s = sup(o); if (jg.vy <= 0 && pe < s && s - pe <= G.degrau) { jg.p[1] = s + alt; jg.vy = 0; jg.chao = true; } return; }
+            const topo = o.y + o.h / 2, fundo = o.y - o.h / 2;
+            if (jg.vy <= 0 && pe < topo && pe > topo - .6) { jg.p[1] = topo + alt; jg.vy = 0; jg.chao = true; }
+            else if (jg.vy > 0 && jg.p[1] + alt > fundo && jg.p[1] + alt < fundo + .6) { jg.p[1] = fundo - alt; jg.vy = 0; }
+          });
+          if (jg.p[1] < G.queda) { jg.p = [...G.inicio]; jg.vy = 0; }
+          cam.alvo = [jg.p[0], jg.p[1] + .5, jg.p[2]];
+          desenharCena([{ id: "jog", tipo: "bloco", x: jg.p[0], y: jg.p[1], z: jg.p[2], w: m * 2, h: alt * 2, d: m * 2, ry: 0, cor: C.cores.jogador }]);
+          ctx.strokeStyle = C.cores.selecao; ctx.lineWidth = 2; ctx.fillStyle = "#ffffff30"; // controles na tela
+          const jx = joy ? joy.o.x : W * .15, jy = joy ? joy.o.y : H - G.botao.m;
+          ctx.beginPath(); ctx.arc(jx, jy, G.joyRaio, 0, 7); ctx.stroke();
+          ctx.beginPath(); ctx.arc(jx + (joy ? joy.d[0] * G.joyRaio : 0), jy + (joy ? joy.d[1] * G.joyRaio : 0), G.joyRaio * .45, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(W - G.botao.m, H - G.botao.m, G.botao.r, 0, 7); ctx.fill(); ctx.stroke();
+          raf = requestAnimationFrame(passo);
+        }
+        raf = requestAnimationFrame(passo);
+        E.parar = () => {
+          cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
+          ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach((n, i) => cv.removeEventListener(n, [pd, pm, pu, pu][i]));
+          Object.assign(cam, salva); E.jogando = false; E.parar = null; ed.classList.remove("jogando"); dimensionar();
+        };
+      }
+
+      const ro = new ResizeObserver(dimensionar); ro.observe(palco); selecionou();
+    }
+  };
+})();
+
+// ===== Studio Crow — telas: carregamento → projetos → editor =====
+(function () {
+  const C = CFG, T = C.textos, raiz = document.getElementById("app");
+
+  // Caixa de diálogo simples (nome do projeto / confirmação)
+  function dialogo({ titulo, campo, valor, ok, aoOk, opcoes }) {
+    const inp = campo ? h("input", { type: "text", value: valor || "", maxlength: 40 }) : null;
+    const sel = opcoes ? h("select", {}, opcoes.map((o) => h("option", { value: o.v }, o.n))) : null;
+    const fechar = () => fundo.remove();
+    const fundo = h("div", { class: "fundo" }, h("div", { class: "caixa" },
+      h("h3", {}, titulo), inp, sel,
+      h("div", { class: "linha" },
+        h("button", { class: "btn", onclick: fechar }, T.cancelar),
+        h("button", { class: "btn primario", onclick: () => { fechar(); aoOk(inp ? (inp.value.trim() || valor) : null, sel ? sel.value : null); } }, ok))));
+    document.body.append(fundo);
+    if (inp) inp.focus();
+  }
+
+  // 1) Tela de carregamento com boas-vindas e botão Carregar
+  function telaCarga() {
+    const barra = h("div", { class: "barra" }, h("i"));
+    const status = h("p", { class: "sub" }, T.carregando);
+    const btn = h("button", { class: "btn primario grande", disabled: "" }, T.botaoCarregar);
+    btn.onclick = telaProjetos;
+    raiz.replaceChildren(h("section", { class: "tela carga" },
+      h("p", { class: "sub" }, T.boasVindas), h("img", { class: "logo-img", src: C.app.logoImg, alt: C.app.nome }),
+      barra, status, btn));
+    const ini = performance.now();
+    (function passo(t) {
+      const p = Math.min(1, (t - ini) / C.app.tempoCarga);
+      barra.firstChild.style.width = p * 100 + "%";
+      if (p < 1) requestAnimationFrame(passo); else { status.textContent = T.pronto; btn.disabled = false; }
+    })(ini);
+  }
+
+  // 2) Lista de projetos + criar novo
+  function telaProjetos() {
+    const projetos = Banco.listar();
+    const cartoes = projetos.length
+      ? projetos.map((p) => h("article", { class: "cartao" },
+          h("div", { class: "mini" }, h("img", { src: C.app.logoImg, alt: "" }), h("em", {}, p.tipo === "3d" ? T.tipo3d : T.tipo2d)), h("h3", {}, p.nome),
+          h("small", {}, new Date(p.atualizado).toLocaleString("pt-BR")), h("small", {}, T.resumo(p)),
+          h("div", { class: "linha" },
+            h("button", { class: "btn primario", onclick: () => abrir(p) }, T.abrir),
+            h("button", { class: "btn perigo", onclick: () => dialogo({ titulo: T.confirmarExcluir, ok: T.excluir, aoOk: () => { Banco.excluir(p.id); telaProjetos(); } }) }, T.excluir))))
+      : [h("p", { class: "vazio" }, T.semProjetos)];
+    raiz.replaceChildren(h("section", { class: "projetos" },
+      h("header", { class: "topo" }, h("img", { class: "logo-mini", src: C.app.logoImg, alt: "" }), h("strong", { class: "titulo" }, `${C.app.nome} — ${T.meusProjetos}`),
+        h("button", { class: "btn primario", onclick: () => dialogo({ titulo: T.perguntaNome, campo: true, valor: T.nomePadrao, ok: T.criar, opcoes: T.tipos, aoOk: (n, t) => abrir(Banco.criar(n, t)) }) }, T.novoProjeto)),
+      h("div", { class: "grade" }, cartoes)));
+  }
+
+  // 3) Editor (Studio) do projeto escolhido
+  function abrir(p) { (p.tipo === "3d" ? Editor3D : Editor).abrir(raiz, p, telaProjetos); }
+
+  telaCarga();
+})();
+
+
+</script>
+</body>
+</html>
